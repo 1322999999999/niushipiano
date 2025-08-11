@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>标准钢琴键盘</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#165DFF',
+                        secondary: '#FF7D00',
+                        dark: '#1E293B',
+                        light: '#F8FAFC'
+                    },
+                    fontFamily: {
+                        inter: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .white-key-shadow {
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06), inset 0 -4px 0 0 rgba(0, 0, 0, 0.1);
+            }
+            .white-key-active {
+                box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.1), inset 0 -2px 0 0 rgba(0, 0, 0, 0.1);
+                background-color: #f0f0f0 !important;
+            }
+            .black-key-shadow {
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2), inset 0 -2px 0 0 rgba(255, 255, 255, 0.1);
+            }
+            .black-key-active {
+                box-shadow: 0 2px 4px -1px rgba(0, 0, 0, 0.3), inset 0 -1px 0 0 rgba(255, 255, 255, 0.1);
+                background-color: #2a2a2a !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen font-inter flex flex-col items-center justify-center p-4">
+    <div class="w-full max-w-6xl">
+        <header class="text-center mb-8">
+            <h1 class="text-[clamp(1.8rem,5vw,2.5rem)] font-bold text-dark mb-2">标准钢琴键盘模拟器</h1>
+            <p class="text-gray-600 text-lg">包含完整和弦功能的钢琴模拟器</p>
+        </header>
+        
+        <main class="bg-white rounded-2xl shadow-xl p-6 md:p-8">
+            <div class="relative w-full aspect-[12/3] max-w-5xl mx-auto">
+                <div id="keyboard" class="relative w-full h-full flex rounded-lg overflow-hidden shadow-lg">
+                    <!-- 琴键将通过JavaScript动态生成 -->
+                </div>
+                
+                <div id="note-display" class="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-4 bg-primary text-white px-6 py-3 rounded-lg shadow-lg text-xl font-semibold transition-all duration-300 opacity-0">
+                    <span id="note-name">C</span>
+                </div>
+            </div>
+            
+            <!-- 和弦按钮区域 -->
+            <div class="mt-8">
+                <h2 class="text-xl font-semibold text-center text-gray-800 mb-4">和弦选择</h2>
+                
+                <!-- 大三和弦 -->
+                <div class="mb-4">
+                    <h3 class="text-center text-gray-600 mb-2 font-medium">大三和弦 (根音+大三度+纯五度)</h3>
+                    <div class="flex flex-wrap justify-center gap-2" id="major-chords">
+                        <!-- 大三和弦按钮将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+                
+                <!-- 小三和弦 -->
+                <div>
+                    <h3 class="text-center text-gray-600 mb-2 font-medium">小三和弦 (根音+小三度+纯五度)</h3>
+                    <div class="flex flex-wrap justify-center gap-2" id="minor-chords">
+                        <!-- 小三和弦按钮将通过JavaScript动态生成 -->
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 text-center">
+                <div class="inline-flex items-center gap-4 bg-gray-100 rounded-xl p-4">
+                    <i class="fa fa-info-circle text-primary text-xl"></i>
+                    <div class="text-left text-gray-700">
+                        <p>点击白色或黑色琴键演奏单音</p>
+                        <p>点击下方按钮演奏对应的和弦，同时会高亮显示构成和弦的琴键</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+        
+        <footer class="mt-8 text-center text-gray-500 text-sm">
+            <p>🎹 钢琴模拟器 | 完整和弦功能</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // 定义一个八度内的所有音符（白键和黑键）
+            const notes = [
+                { name: 'C', frequency: 261.63, isBlack: false, position: 0 },
+                { name: 'C#', frequency: 277.18, isBlack: true, offset: 0.795 },  // 精确位于C和D正中间
+                { name: 'D', frequency: 293.66, isBlack: false, position: 1 },
+                { name: 'D#', frequency: 311.13, isBlack: true, offset: 1.795 },  // 精确位于D和E正中间
+                { name: 'E', frequency: 329.63, isBlack: false, position: 2 },
+                { name: 'F', frequency: 349.23, isBlack: false, position: 3 },  // E和F之间没有黑键
+                { name: 'F#', frequency: 369.99, isBlack: true, offset: 3.795 },  // 精确位于F和G正中间
+                { name: 'G', frequency: 392.00, isBlack: false, position: 4 },
+                { name: 'G#', frequency: 415.30, isBlack: true, offset: 4.795 },  // 精确位于G和A正中间
+                { name: 'A', frequency: 440.00, isBlack: false, position: 5 },
+                { name: 'A#', frequency: 466.16, isBlack: true, offset: 5.795 },  // 精确位于A和B正中间
+                { name: 'B', frequency: 493.88, isBlack: false, position: 6 },
+                { name: 'C1', frequency: 523.25, isBlack: false, position: 7 }   // B和C1之间没有黑键
+            ];
+            
+            // 定义所有C到B的大三和弦和小三和弦
+            const chords = {
+                major: [
+                    { name: 'C大三和弦', notes: ['C', 'E', 'G'] },
+                    { name: 'C#大三和弦', notes: ['C#', 'F', 'G#'] },
+                    { name: 'D大三和弦', notes: ['D', 'F#', 'A'] },
+                    { name: 'D#大三和弦', notes: ['D#', 'G', 'A#'] },
+                    { name: 'E大三和弦', notes: ['E', 'G#', 'B'] },
+                    { name: 'F大三和弦', notes: ['F', 'A', 'C1'] },
+                    { name: 'F#大三和弦', notes: ['F#', 'A#', 'C#1'] },
+                    { name: 'G大三和弦', notes: ['G', 'B', 'D1'] },
+                    { name: 'G#大三和弦', notes: ['G#', 'C1', 'D#1'] },
+                    { name: 'A大三和弦', notes: ['A', 'C#1', 'E1'] },
+                    { name: 'A#大三和弦', notes: ['A#', 'D1', 'F1'] },
+                    { name: 'B大三和弦', notes: ['B', 'D#1', 'F#1'] }
+                ],
+                minor: [
+                    { name: 'C小三和弦', notes: ['C', 'D#', 'G'] },
+                    { name: 'C#小三和弦', notes: ['C#', 'E', 'G#'] },
+                    { name: 'D小三和弦', notes: ['D', 'F', 'A'] },
+                    { name: 'D#小三和弦', notes: ['D#', 'F#', 'A#'] },
+                    { name: 'E小三和弦', notes: ['E', 'G', 'B'] },
+                    { name: 'F小三和弦', notes: ['F', 'G#', 'C1'] },
+                    { name: 'F#小三和弦', notes: ['F#', 'A', 'C#1'] },
+                    { name: 'G小三和弦', notes: ['G', 'A#', 'D1'] },
+                    { name: 'G#小三和弦', notes: ['G#', 'B', 'D#1'] },
+                    { name: 'A小三和弦', notes: ['A', 'C1', 'E1'] },
+                    { name: 'A#小三和弦', notes: ['A#', 'C#1', 'F1'] },
+                    { name: 'B小三和弦', notes: ['B', 'D1', 'F#1'] }
+                ]
+            };
+            
+            // 获取DOM元素
+            const keyboard = document.getElementById('keyboard');
+            const noteDisplay = document.getElementById('note-display');
+            const noteName = document.getElementById('note-name');
+            const majorChordsContainer = document.getElementById('major-chords');
+            const minorChordsContainer = document.getElementById('minor-chords');
+            
+            // 音频上下文
+            let audioContext;
+            // 存储所有琴键元素，便于查找
+            let keyElements = {};
+            
+            // 创建琴键
+            function createKeys() {
+                // 先创建所有白键
+                const whiteKeys = notes.filter(note => !note.isBlack);
+                const whiteKeyWidth = 100 / whiteKeys.length; // 计算每个白键的宽度百分比
+                
+                whiteKeys.forEach(note => {
+                    const key = document.createElement('div');
+                    key.className = 'white-key relative bg-white border-r border-gray-300 cursor-pointer transition-all duration-150 white-key-shadow flex flex-col items-center justify-end pb-4';
+                    key.style.width = `${whiteKeyWidth}%`; // 设置白键宽度
+                    key.dataset.note = note.name;
+                    key.dataset.frequency = note.frequency;
+                    key.innerHTML = `
+                        <span class="text-lg font-semibold text-gray-800">${note.name}</span>
+                        <span class="text-xs text-gray-500 mt-1">${note.frequency.toFixed(2)}Hz</span>
+                    `;
+                    
+                    // 添加事件监听
+                    key.addEventListener('mousedown', () => playNote(key));
+                    key.addEventListener('mouseup', () => releaseNote(key));
+                    key.addEventListener('mouseleave', () => releaseNote(key));
+                    
+                    keyboard.appendChild(key);
+                    keyElements[note.name] = key; // 存储琴键引用
+                });
+                
+                // 创建所有黑键（宽度为白键的5%，位于两个白键正中间）
+                const blackKeys = notes.filter(note => note.isBlack);
+                blackKeys.forEach(note => {
+                    const key = document.createElement('div');
+                    key.className = 'absolute black-key w-[5%] h-[65%] bg-dark rounded-t-lg cursor-pointer transition-all duration-150 black-key-shadow flex flex-col items-center justify-end pb-2 text-white text-xs z-10';
+                    key.style.left = `${whiteKeyWidth * note.offset}%`; // 精确计算位置，确保在正中间
+                    key.dataset.note = note.name;
+                    key.dataset.frequency = note.frequency;
+                    key.textContent = note.name;
+                    
+                    // 添加事件监听
+                    key.addEventListener('mousedown', () => playNote(key));
+                    key.addEventListener('mouseup', () => releaseNote(key));
+                    key.addEventListener('mouseleave', () => releaseNote(key));
+                    
+                    keyboard.appendChild(key);
+                    keyElements[note.name] = key; // 存储琴键引用
+                });
+            }
+            
+            // 创建和弦按钮
+            function createChordButtons() {
+                // 创建大三和弦按钮
+                chords.major.forEach(chord => {
+                    const button = document.createElement('button');
+                    button.className = 'bg-primary hover:bg-primary/90 text-white font-medium py-2 px-3 rounded-lg shadow transition-all duration-200 text-sm';
+                    button.textContent = chord.name;
+                    
+                    button.addEventListener('click', () => playChord(chord));
+                    
+                    majorChordsContainer.appendChild(button);
+                });
+                
+                // 创建小三和弦按钮
+                chords.minor.forEach(chord => {
+                    const button = document.createElement('button');
+                    button.className = 'bg-secondary hover:bg-secondary/90 text-white font-medium py-2 px-3 rounded-lg shadow transition-all duration-200 text-sm';
+                    button.textContent = chord.name;
+                    
+                    button.addEventListener('click', () => playChord(chord));
+                    
+                    minorChordsContainer.appendChild(button);
+                });
+            }
+            
+            // 播放单个音符
+            function playNote(key) {
+                if (!audioContext) {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                
+                const note = key.dataset.note;
+                const frequency = parseFloat(key.dataset.frequency);
+                
+                // 显示音符名称
+                noteName.textContent = note;
+                noteDisplay.style.opacity = '1';
+                noteDisplay.style.transform = 'translate(-50%, -10px)';
+                
+                // 改变琴键样式
+                if (key.classList.contains('white-key')) {
+                    key.classList.add('white-key-active');
+                } else {
+                    key.classList.add('black-key-active');
+                }
+                
+                // 创建振荡器播放音符
+                const oscillator = audioContext.createOscillator();
+                const gainNode = audioContext.createGain();
+                
+                oscillator.type = 'sine';
+                oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime);
+                
+                // 音量渐变，使声音更自然
+                gainNode.gain.setValueAtTime(0, audioContext.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0.3, audioContext.currentTime + 0.05);
+                gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + 0.8);
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(audioContext.destination);
+                
+                oscillator.start();
+                oscillator.stop(audioContext.currentTime + 0.8);
+                
+                // 存储当前的音频节点
+                key.currentOscillator = oscillator;
+                key.currentGainNode = gainNode;
+            }
+            
+            // 释放音符（恢复样式）
+            function releaseNote(key) {
+                // 恢复琴键样式
+                if (key.classList.contains('white-key')) {
+                    key.classList.remove('white-key-active');
+                } else {
+                    key.classList.remove('black-key-active');
+                }
+                
+                // 延迟隐藏音符显示
+                setTimeout(() => {
+                    if (!document.querySelector('.white-key-active') && !document.querySelector('.black-key-active')) {
+                        noteDisplay.style.opacity = '0';
+                        noteDisplay.style.transform = 'translate(-50%, 0)';
+                    }
+                }, 300);
+            }
+            
+            // 播放和弦
+            function playChord(chord) {
+                if (!audioContext) {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                
+                // 显示和弦名称
+                noteName.textContent = chord.name;
+                noteDisplay.style.opacity = '1';
+                noteDisplay.style.transform = 'translate(-50%, -10px)';
+                
+                // 先释放所有激活的琴键
+                document.querySelectorAll('.white-key-active, .black-key-active').forEach(key => {
+                    releaseNote(key);
+                });
+                
+                // 播放和弦中的每个音符
+                chord.notes.forEach((noteName, index) => {
+                    let baseNoteName = noteName;
+                    let octaveOffset = 0;
+                    
+                    if (noteName.length > 1 && noteName[1] === '#' && !isNaN(noteName[2])) {
+                        baseNoteName = noteName.substring(0, 2);
+                        octaveOffset = parseInt(noteName[2]) - 1;
+                    } else if (noteName.length > 1 && !isNaN(noteName[1])) {
+                        baseNoteName = noteName[0];
+                        octaveOffset = parseInt(noteName[1]) - 1;
+                    }
+                    
+                    const baseNote = notes.find(n => n.name === baseNoteName);
+                    if (baseNote) {
+                        const frequency = baseNote.frequency * Math.pow(2, octaveOffset);
+                        const delay = index * 0.05;
+                        
+                        const oscillator = audioContext.createOscillator();
+                        const gainNode = audioContext.createGain();
+                        
+                        oscillator.type = 'sine';
+                        oscillator.frequency.setValueAtTime(frequency, audioContext.currentTime + delay);
+                        
+                        gainNode.gain.setValueAtTime(0, audioContext.currentTime + delay);
+                        gainNode.gain.linearRampToValueAtTime(0.2, audioContext.currentTime + delay + 0.05);
+                        gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + delay + 1.5);
+                        
+                        oscillator.connect(gainNode);
+                        gainNode.connect(audioContext.destination);
+                        
+                        oscillator.start(audioContext.currentTime + delay);
+                        oscillator.stop(audioContext.currentTime + delay + 1.5);
+                        
+                        // 高亮显示对应的琴键
+                        const key = keyElements[baseNoteName];
+                        if (key) {
+                            if (key.classList.contains('white-key')) {
+                                key.classList.add('white-key-active');
+                            } else {
+                                key.classList.add('black-key-active');
+                            }
+                            
+                            setTimeout(() => {
+                                releaseNote(key);
+                            }, 1500);
+                        }
+                    }
+                });
+                
+                // 延迟隐藏和弦显示
+                setTimeout(() => {
+                    noteDisplay.style.opacity = '0';
+                    noteDisplay.style.transform = 'translate(-50%, 0)';
+                }, 1500);
+            }
+            
+            // 初始化
+            createKeys();
+            createChordButtons();
+        });
+    </script>
+</body>
+</html>
+    
